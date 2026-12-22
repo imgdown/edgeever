@@ -75,6 +75,18 @@ export const readImageCompressionPreference = () => {
   }
 };
 
+/** Returns the locally stored choice, or null when this browser has never saved one. */
+export const readStoredImageCompressionPreference = (): boolean | null => {
+  try {
+    const stored = window.localStorage.getItem(IMAGE_COMPRESSION_STORAGE_KEY);
+    if (stored === "true") return true;
+    if (stored === "false") return false;
+    return null;
+  } catch {
+    return null;
+  }
+};
+
 export const writeImageCompressionPreference = (enabled: boolean) => {
   try {
     window.localStorage.setItem(IMAGE_COMPRESSION_STORAGE_KEY, enabled ? "true" : "false");

@@ -740,6 +740,8 @@ const jsonEndpointCases = [
   ["updatePublishedNoteBodyFont", ["serif"], "PUT", "/api/v1/me/note-body-font", { bodyFont: "serif" }],
   ["getNoteProse", [], "GET", "/api/v1/me/note-prose", undefined],
   ["updateNoteProse", [{ lineHeight: 1.6 }], "PUT", "/api/v1/me/note-prose", { lineHeight: 1.6 }],
+  ["getImageCompressionPreference", [], "GET", "/api/v1/me/image-compression", undefined],
+  ["updateImageCompressionPreference", [false], "PUT", "/api/v1/me/image-compression", { imageCompressionEnabled: false }],
   ["unlockPublicMemoShare", ["tok", "pw"], "POST", "/api/public/shares/tok/unlock", { password: "pw" }],
   ["listLoginDeviceSessions", [], "GET", "/api/v1/auth/sessions", undefined],
   ["revokeLoginDeviceSession", ["sess_1"], "DELETE", "/api/v1/auth/sessions/sess_1", undefined],

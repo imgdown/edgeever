@@ -138,6 +138,7 @@ import { registerNotebookShareRoutes, registerPublicNotebookShareRoutes } from "
 import { isNotebookSitePagePath, renderNotebookSitePage } from "./notebook-site-page";
 import { isPublicMemoSharePagePath, renderPublicMemoSharePage } from "./share-page";
 import { registerMemoShareRoutes, registerPublicShareRoutes } from "./share-routes";
+import { registerMePreferenceRoutes } from "./me-preference-routes";
 import { registerInternalShareRoutes } from "./internal-share-routes";
 import { registerPublicTableFormRoutes, registerTableFormRoutes } from "./table-form-routes";
 import { registerPublicPendingResourceRoutes } from "./pending-resource-routes";
@@ -449,6 +450,7 @@ registerScheduledTaskRoutes(app);
 registerConnectorRoutes(app, { isDemoMode: (...args) => isDemoMode(...args) });
 registerWorkspaceExtensionRoutes(app, { isDemoMode: (...args) => isDemoMode(...args) });
 registerMemoShareRoutes(app, { isDemoMode: (...args) => isDemoMode(...args) });
+registerMePreferenceRoutes(app, { isDemoMode: (...args) => isDemoMode(...args) });
 registerInternalShareRoutes(app);
 registerNotebookShareRoutes(app, { isDemoMode: (...args) => isDemoMode(...args) });
 registerTableFormRoutes(app, { isDemoMode: (...args) => isDemoMode(...args) });

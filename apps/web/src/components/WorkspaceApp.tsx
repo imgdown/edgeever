@@ -211,7 +211,7 @@ export const WorkspaceApp = ({
         ? "templates"
         : "home"
   );
-  const prefs = useWorkspacePreferences(preferenceScope);
+  const prefs = useWorkspacePreferences(preferenceScope, { demoMode });
   const { unseen: deployedUpdateUnseen } = useDeployedUpdateNotice();
   const plugin = useWorkspacePluginHost({
     repository,

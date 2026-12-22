@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DEFAULT_MEMO_LIST_WIDTH_PX,
   DEFAULT_NOTEBOOK_SIDEBAR_WIDTH_PX,
+  IMAGE_COMPRESSION_STORAGE_KEY,
   clampMemoListWidth,
   clampNotebookSidebarWidth,
   readDesktopFocusModePreference,
@@ -11,6 +12,7 @@ import {
   readNotebookSidebarCollapsedPreference,
   readNotebookSidebarWidthPreference,
   readShortcutSettingsPreference,
+  readStoredImageCompressionPreference,
   writeDesktopFocusModePreference,
   writeDesktopFocusWidthPreference,
   writeImageCompressionPreference,
@@ -21,9 +23,11 @@ import {
   type DesktopFocusWidth,
   type ShortcutSettings,
 } from "@/lib/app-helpers";
+import { api } from "@/lib/api";
 import { defaultSidebar, sidebarStorageKey, type SidebarPreference } from "@/lib/sidebar-preference";
 
-export const useWorkspacePreferences = (scope: string) => {
+export const useWorkspacePreferences = (scope: string, options?: { demoMode?: boolean }) => {
+  const demoMode = options?.demoMode ?? false;
   const key = sidebarStorageKey(scope);
   const [sidebar, setSidebar] = useState<SidebarPreference>(() => {
     try {
@@ -49,7 +53,11 @@ export const useWorkspacePreferences = (scope: string) => {
     setSidebar(next);
   };
 
-  const [imageCompressionEnabled, setImageCompressionEnabled] = useState(readImageCompressionPreference);
+  const [imageCompressionEnabled, setImageCompressionEnabledState] = useState(readImageCompressionPreference);
+  // Captured before any effect writes the default cache, so first-run migration
+  // only uploads a choice the user actually made in this browser.
+  const [initialStoredImageCompression] = useState(readStoredImageCompressionPreference);
+  const imageCompressionRevision = useRef(0);
   const [desktopFocusMode, setDesktopFocusModeState] = useState(readDesktopFocusModePreference);
   const [desktopFocusWidth, setDesktopFocusWidthState] = useState(readDesktopFocusWidthPreference);
   const [notebookSidebarCollapsed, setNotebookSidebarCollapsedState] = useState(readNotebookSidebarCollapsedPreference);
@@ -57,8 +65,65 @@ export const useWorkspacePreferences = (scope: string) => {
   const [shortcutSettings, setShortcutSettings] = useState<ShortcutSettings>(readShortcutSettingsPreference);
   const [memoListWidth, setMemoListWidthState] = useState(readMemoListWidthPreference);
 
-  useEffect(() => writeImageCompressionPreference(imageCompressionEnabled), [imageCompressionEnabled]);
   useEffect(() => writeShortcutSettingsPreference(shortcutSettings), [shortcutSettings]);
+
+  // The account value survives redeploys and follows the user across browsers;
+  // localStorage remains the immediate cache for note windows and offline use.
+  useEffect(() => {
+    const request = ++imageCompressionRevision.current;
+    if (demoMode) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const loaded = await api.getImageCompressionPreference();
+        if (cancelled || request !== imageCompressionRevision.current) return;
+        if (loaded.imageCompressionEnabled === null) {
+          if (initialStoredImageCompression === null) return;
+          writeImageCompressionPreference(initialStoredImageCompression);
+          setImageCompressionEnabledState(initialStoredImageCompression);
+          const saved = await api.updateImageCompressionPreference(initialStoredImageCompression);
+          if (cancelled || request !== imageCompressionRevision.current) return;
+          if (typeof saved.imageCompressionEnabled === "boolean") {
+            writeImageCompressionPreference(saved.imageCompressionEnabled);
+            setImageCompressionEnabledState(saved.imageCompressionEnabled);
+          }
+          return;
+        }
+        writeImageCompressionPreference(loaded.imageCompressionEnabled);
+        setImageCompressionEnabledState(loaded.imageCompressionEnabled);
+      } catch {
+        // Offline, token-only sessions and older servers keep the localStorage preference.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [demoMode, initialStoredImageCompression]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== IMAGE_COMPRESSION_STORAGE_KEY) return;
+      imageCompressionRevision.current += 1;
+      setImageCompressionEnabledState(readImageCompressionPreference());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  const setImageCompressionEnabled = useCallback((enabled: boolean) => {
+    const request = ++imageCompressionRevision.current;
+    writeImageCompressionPreference(enabled);
+    setImageCompressionEnabledState(enabled);
+    if (demoMode) return;
+    void api.updateImageCompressionPreference(enabled).then((saved) => {
+      if (request !== imageCompressionRevision.current || typeof saved.imageCompressionEnabled !== "boolean") return;
+      writeImageCompressionPreference(saved.imageCompressionEnabled);
+      setImageCompressionEnabledState(saved.imageCompressionEnabled);
+    }).catch(() => {
+      // Keep the optimistic choice for now; the next successful load or toggle syncs it again.
+    });
+  }, [demoMode]);
   useEffect(() => {
     if (typeof window === "undefined") return;
     void window.edgeeverDesktop?.setMenuBar?.({ toggleShortcut: shortcutSettings.toggleMenuBar }).catch(() => {});

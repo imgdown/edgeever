@@ -636,6 +636,14 @@ export const NoteBodyFontUpdateSchema = z.object({
   bodyFont: z.enum(PUBLISHED_NOTE_BODY_FONTS).nullable(),
 });
 
+export const ImageCompressionPreferenceUpdateSchema = z.object({
+  imageCompressionEnabled: z.boolean(),
+});
+
+export type ImageCompressionPreference = {
+  imageCompressionEnabled: boolean | null;
+};
+
 const noteProseHexColor = z.string().regex(/^#[0-9a-f]{6}$/i);
 const noteProseCustomColorSetSchema = z.object({
   background: noteProseHexColor,

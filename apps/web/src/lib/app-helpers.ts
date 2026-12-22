@@ -53,6 +53,7 @@ export {
   readEditorPhonePreviewPreference,
   readEditorToolbarExpandedPreference,
   readImageCompressionPreference,
+  readStoredImageCompressionPreference,
   readMemoListDensityPreference,
   readMemoListWidthPreference,
   readMemoSortPreference,

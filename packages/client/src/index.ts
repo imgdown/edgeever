@@ -5,6 +5,7 @@ import type {
   BackupState,
   BackupVersion,
   CreatedApiToken,
+  ImageCompressionPreference,
   LoginInput,
   LoginMfaInput,
   MemoDetail,
@@ -169,6 +170,15 @@ export const createEdgeEverClient = (options: EdgeEverClientOptions = {}) => {
       request<AccountNoteProse>("/api/v1/me/note-prose", {
         method: "PUT",
         body: JSON.stringify(patch),
+      }),
+
+    getImageCompressionPreference: () =>
+      request<ImageCompressionPreference>("/api/v1/me/image-compression"),
+
+    updateImageCompressionPreference: (imageCompressionEnabled: boolean) =>
+      request<ImageCompressionPreference>("/api/v1/me/image-compression", {
+        method: "PUT",
+        body: JSON.stringify({ imageCompressionEnabled }),
       }),
 
     listLoginDeviceSessions: () =>

@@ -34,6 +34,7 @@ import {
   normalizeShortcutKey,
   notebookTreeContainsId,
   readImageCompressionPreference,
+  readStoredImageCompressionPreference,
   readMemoListDensityPreference,
   readMemoSortPreference,
   resolvedShortcutModifiers,
@@ -1244,6 +1245,24 @@ describe("image compression preference", () => {
     installThrowingLocalStorage();
     expect(readImageCompressionPreference()).toBe(true);
     expect(() => writeImageCompressionPreference(false)).not.toThrow();
+  });
+
+  test("reports whether this browser has an explicit stored choice", () => {
+    const values = installLocalStorage();
+    expect(readStoredImageCompressionPreference()).toBeNull();
+
+    writeImageCompressionPreference(false);
+    expect(readStoredImageCompressionPreference()).toBe(false);
+    writeImageCompressionPreference(true);
+    expect(readStoredImageCompressionPreference()).toBe(true);
+
+    values.set(IMAGE_COMPRESSION_STORAGE_KEY, "legacy");
+    expect(readStoredImageCompressionPreference()).toBeNull();
+  });
+
+  test("has no stored choice when local storage is unavailable", () => {
+    installThrowingLocalStorage();
+    expect(readStoredImageCompressionPreference()).toBeNull();
   });
 });
 
